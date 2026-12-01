@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WerkSpot – Testversion</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--navy:#1f2f4d;--navy2:#2c4370;--or:#f08a3c;--cream:#fdf1e6;--ink:#1b2333;--mut:#5d6779;--line:#e6e8ee;--bg:#f5f6f9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:14px 16px 40px}
+header{display:flex;align-items:center;gap:10px;margin:4px 0 14px}
+.logo{width:38px;height:38px;border-radius:10px;background:var(--or);color:#fff;font-weight:800;display:grid;place-items:center;font-size:20px}
+header b{font-size:22px}
+.tag{margin-left:auto;font-size:12px;background:#fff3c4;color:#6b5300;padding:4px 10px;border-radius:99px;font-weight:600}
+.hero{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;border-radius:18px;padding:20px}
+.hero small{color:#f5b27d;font-weight:700;letter-spacing:.04em;font-size:12px}
+.hero h1{margin:6px 0 6px;font-size:28px;line-height:1.1}
+.hero p{margin:0;color:#d5dcea}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:14px}
+.card h2{font-size:19px;margin:0 0 12px}
+form{display:flex;gap:8px;flex-wrap:wrap}
+input[type=text]{flex:1 1 240px;font-size:16px;padding:13px 14px;border-radius:12px;border:1px solid #f1d5bd;background:var(--cream)}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px}
+.btn{background:var(--or);color:#fff;font-weight:700;padding:0 20px}
+.btn:disabled{opacity:.5}
+.status{font-size:14px;color:var(--mut);margin-top:10px}
+.hits button{display:block;width:100%;text-align:left;background:#f7f8fb;margin-top:6px;padding:10px 12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.chip{display:flex;align-items:center;gap:7px;background:#f3f4f7;padding:7px 12px;font-size:14px;border:2px solid transparent}
+.chip.on{background:#fff;border-color:var(--ink)}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;border:2px solid #fff;box-shadow:0 0 0 1px #0003}
+.radius{display:flex;gap:6px;align-items:center;margin-top:12px;font-size:14px;color:var(--mut);flex-wrap:wrap}
+.radius button{background:#f3f4f7;padding:0 12px;min-height:36px;font-size:14px}
+.radius button.on{background:var(--navy);color:#fff}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.cmp div{border-radius:14px;padding:12px;background:#f3f4f7}
+.cmp div.new{background:#e9f6ee}
+.cmp b{display:block;font-size:30px;line-height:1.1}
+.cmp span{font-size:13px;color:var(--mut)}
+#map{height:380px;border-radius:18px;margin-top:14px;border:1px solid var(--line);z-index:0}
+.list{margin-top:8px}
+.item{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;padding:12px 4px;border-top:1px solid var(--line);cursor:pointer}
+.item:first-child{border-top:0}
+.item.sel{background:#fff7ef;border-radius:12px}
+.item .dot{margin-top:6px}
+.item h3{margin:0;font-size:16px}
+.item p{margin:2px 0 0;font-size:14px;color:var(--mut)}
+.item .rule{color:var(--ink);font-size:13.5px;background:#f6f7fa;border-radius:8px;padding:6px 8px;margin-top:6px}
+.dist{text-align:right;font-size:14px;white-space:nowrap}
+.dist b{display:block;font-size:16px}
+.walk{color:#1d7a46;font-weight:600}
+.nav{display:inline-block;margin-top:8px;font-size:14px;color:#fff;background:var(--navy);padding:6px 12px;border-radius:9px;text-decoration:none}
+.note{background:#fff8e6;border:1px solid #f3dfa6;border-radius:14px;padding:12px 14px;font-size:14px;margin-top:14px}
+.note b{display:block;margin-bottom:4px}
+.note ul{margin:0;padding-left:18px}
+.zone{background:#eef2f8;border-radius:12px;padding:10px 12px;font-size:14.5px;margin-bottom:10px}
+.zone b{font-size:16px}
+.pkrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;color:var(--mut);margin-bottom:8px}
+.pkrow button{background:#f3f4f7;padding:0 12px;min-height:36px;font-size:14px}
+.pkrow button.on{background:var(--or);color:#fff;font-weight:600}
+.now{font-size:13.5px;color:var(--mut);margin-bottom:10px}
+.pk{display:block;margin-top:4px;color:#7a3e00;font-weight:600}
+#garages h3.gt{font-size:17px;margin:20px 0 6px}
+.why{background:#eef2f8;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:6px}
+.why b{display:block}
+.free{display:inline-block;margin-top:4px;font-size:13.5px;font-weight:600;color:#1d7a46}
+.pbar{height:6px;background:#e3e6ec;border-radius:9px;margin-top:5px;max-width:220px;overflow:hidden}
+.pbar i{display:block;height:100%;background:#1d7a46}
+footer{font-size:12px;color:var(--mut);margin-top:18px}
+@media(max-width:520px){.hero h1{font-size:24px}#map{height:320px}.cmp b{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><div class="logo">W</div><b>WerkSpot</b><span class="tag">Testversion</span></header>
+
+  <section class="hero">
+    <small>PARKIEREN FÜRS HANDWERK · BERN</small>
+    <h1>Dein Parkplatz am Einsatzort.</h1>
+    <p>Jetzt mit allen öffentlichen Parkarten der Stadt Bern, echtem Fussweg und den wichtigsten Regeln.</p>
+  </section>
+
+  <section class="card">
+    <h2>Wo ist dein Einsatzort?</h2>
+    <form id="f">
+      <input id="q" type="text" placeholder="z. B. Jurastrasse 10" value="Jurastrasse 10" autocomplete="off">
+      <button class="btn" id="go" type="submit" disabled>Parkplätze finden →</button>
+    </form>
+    <div class="status" id="st">Parkplatzdaten der Stadt Bern werden geladen …</div>
+    <div class="hits" id="hits"></div>
+  </section>
+
+  <section class="card" id="res" hidden>
+    <h2 id="resT">Parkplätze in der Nähe</h2>
+    <div class="zone" id="zone">Parkkartenzone wird gesucht …</div>
+    <div class="pkrow"><span>Meine Parkkarte:</span>
+      <button data-pk="none" class="on">Keine</button><button data-pk="gew">Gewerbe-Parkkarte</button><button data-pk="hw">Handwerker-Parkkarte</button>
+    </div>
+    <div class="now" id="now"></div>
+    <div class="chips" id="chips"></div>
+    <div class="radius">Umkreis:
+      <button data-r="200">200 m</button><button data-r="400" class="on">400 m</button><button data-r="700">700 m</button>
+    </div>
+    <div class="cmp">
+      <div><b id="cOld">–</b><span>Parkplätze mit der alten App<br>(nur Kurzzeit)</span></div>
+      <div class="new"><b id="cNew">–</b><span>Parkplätze in dieser Version<br>(gewählte Parkarten)</span></div>
+    </div>
+    <div id="map"></div>
+    <div class="list" id="list"></div>
+    <div id="garages"></div>
+    <div class="note">
+      <b>Bitte beachten</b>
+      <ul>
+        <li>Freie Plätze live gibt es nur bei den Parkhäusern. Bei Parkfeldern an der Strasse weiss die App nicht, ob ein Platz frei ist.</li>
+        <li>Die Regeln sind allgemein. Es gilt immer das Signal vor Ort, z. B. bei Baustellen. Feiertage kennt die App nicht.</li>
+        <li>Parkkarten laut Gesuchsformular der Stadt Bern: Gewerbe- und Handwerker-Parkkarte gelten in allen Parkkartenzonen, die Handwerker-Parkkarte auch auf zeitlich befristeten Plätzen und in Parkverboten. Kosten: Fr. 264.– pro Jahr (Firmen mit Sitz in Bern).</li>
+        <li>Der Fussweg wird berechnet, wenn du einen Parkplatz antippst.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>Daten: Stadt Bern, «Parkplätze öffentlich», «Parkhäuser» und «Parkkartenzonen» (Geoportal, live) · Parkkarten-Regeln: Gesuchsformular Parkkarten, Stadt Bern · Adressen: geo.admin.ch · Fussweg: FOSSGIS/OSRM · Karte: © OpenStreetMap. Testversion von Kiki, nicht die offizielle Gruppen-App.</footer>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+{
+const TYPES = {
+  K:{layer:'Parkfeld_weiss_Kurzzeit', name:'Kurzzeitparkfeld', color:'#8b5cf6',
+     rule:'Weisses Feld für kurzes Parkieren. Die Höchstdauer steht auf dem Signal.'},
+  B:{layer:'Parkfeld_blau_APK', name:'Blaue Zone', color:'#2563eb',
+     rule:'Mit Parkscheibe gratis, meist max. 1 Stunde (Mo–Sa, 8–19 Uhr). Anwohnende mit Parkkarte dürfen länger.'},
+  G:{layer:'Parkfeld_Gebuehrenpflichtig', name:'Gebührenpflichtig', color:'#e8590c',
+     rule:'Bezahlen am Automaten oder per App. Die Höchstdauer steht auf dem Automaten oder Signal.'},
+  W:{layer:'Parkfeld_weiss_APK', name:'Weisse Zone (Anwohnende)', color:'#64748b',
+     rule:'Weisses Feld, Anwohnende mit Parkkarte sind bevorzugt. Für alle anderen gelten Signal und Automat vor Ort.'},
+  L:{layer:'Lastwagenparkplatz', name:'Lastwagenparkplatz', color:'#0f766e',
+     rule:'Öffentlicher Parkplatz für Lastwagen.'}
+};
+const WFS = 'https://map.bern.ch/arcgis/services/Geoportal/Parkplaetze_oeffentlich/MapServer/WFSServer?service=WFS&version=2.0.0&request=GetFeature&outputFormat=GEOJSON&srsName=EPSG:4326&typeNames=Geoportal_Parkplaetze_oeffentlich_2:';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PH = {name:'Parkhaus', color:'#111827',
+  rule:'Kostenpflichtig, meist 24 Std. offen. Achtung: Die Einfahrt ist oft nur um die 2 m hoch. Mit Lieferwagen die Höhe vor der Fahrt prüfen.'};
+const PH_URL = 'https://map.bern.ch/arcgis/rest/services/Geoportal/Parkhaeuser/MapServer/0/query?where=1%3D1&outFields=*&outSR=4326&f=geojson';
+let garages = [], showG = true, pk = 'none';
+
+// Regeln je nach Uhrzeit (blaue Zone: Mo–Sa 8–19 Uhr, ausser Feiertage)
+function blueActive(d = new Date()){ const day = d.getDay(), h = d.getHours(); return day >= 1 && day <= 6 && h >= 8 && h < 19; }
+function nowText(){
+  const d = new Date(), t = d.toLocaleString('de-CH', {weekday:'long', hour:'2-digit', minute:'2-digit'});
+  return `Jetzt: ${t}. ` + (blueActive(d) ? 'Die blaue Zone ist gerade zeitlich beschränkt.' : 'Die blaue Zone ist gerade ohne Zeitlimit (gilt nur Mo–Sa, 8–19 Uhr).');
+}
+function ruleFor(t){
+  let base = TYPES[t].rule;
+  if(t === 'B') base = blueActive()
+    ? 'Jetzt: mit Parkscheibe max. 1 Stunde (gilt Mo–Sa, 8–19 Uhr). Gratis.'
+    : 'Jetzt: ohne Zeitlimit und ohne Parkscheibe, bis Mo–Sa 8 Uhr. Gratis.';
+  let extra = '';
+  if(pk === 'gew'){
+    if(t === 'B' || t === 'W') extra = 'Mit Gewerbe-Parkkarte: in allen Parkkartenzonen ohne Zeitlimit.';
+    if(t === 'G') extra = 'Parkkarte gilt hier in der Regel nicht. Gebühr bezahlen.';
+  }
+  if(pk === 'hw'){
+    if(t === 'B' || t === 'W') extra = 'Mit Handwerker-Parkkarte: in allen Parkkartenzonen ohne Zeitlimit.';
+    if(t === 'K') extra = 'Mit Handwerker-Parkkarte: gilt laut Stadt Bern auch auf zeitlich befristeten Plätzen.';
+    if(t === 'G') extra = 'Ob die Karte hier gilt, ist unklar. Signal und Automat prüfen.';
+  }
+  return {base, extra};
+}
+
+// Parkkartenzone am Einsatzort (Stadt Bern, Geoportal)
+const PKZ = 'https://map.bern.ch/arcgis/rest/services/Geoportal/Parkkartenzonen/MapServer';
+async function loadZone(ll){
+  const box = $('#zone'); box.textContent = 'Parkkartenzone wird gesucht …';
+  try{
+    const svc = await fetch(PKZ + '?f=json').then(r => r.json());
+    const ids = (svc.layers || [{id:0}]).map(l => l.id);
+    for(const id of ids){
+      const p = new URLSearchParams({geometry:`${ll[1]},${ll[0]}`, geometryType:'esriGeometryPoint', inSR:'4326',
+        spatialRel:'esriSpatialRelIntersects', outFields:'*', returnGeometry:'false', f:'json'});
+      const j = await fetch(`${PKZ}/${id}/query?${p}`).then(r => r.json());
+      const a = j.features && j.features[0] && j.features[0].attributes;
+      if(!a) continue;
+      const keys = Object.keys(a);
+      const k = keys.find(k => /zone/i.test(k) && a[k] != null && String(a[k]).trim() && !/id$/i.test(k))
+             || keys.find(k => /name|bezeichnung|beschr/i.test(k) && a[k] != null && String(a[k]).trim());
+      const val = k ? String(a[k]).trim() : '';
+      if(ziel && ziel.ll === ll){
+        box.innerHTML = `Der Einsatzort liegt in der <b>Parkkartenzone ${esc(val || '(ohne Namen)')}</b>. Eine Gewerbe- oder Handwerker-Parkkarte gilt in allen Parkkartenzonen der Stadt Bern.`;
+      }
+      return;
+    }
+    if(ziel && ziel.ll === ll) box.textContent = 'Der Einsatzort liegt in keiner Parkkartenzone. Hier helfen Parkkarten für die blaue Zone nicht.';
+  }catch(e){ if(ziel && ziel.ll === ll) box.textContent = 'Parkkartenzone konnte nicht geladen werden.'; }
+}
+let spots = [], ziel = null, radius = 400, active = new Set(['K','B','G','W','L']), sel = null;
+let map, layer, routeLine;
+
+function centroid(g){
+  const pts = []; const walk = a => typeof a[0] === 'number' ? pts.push(a) : a.forEach(walk);
+  walk(g.coordinates);
+  // WFS liefert [lat, lon]
+  return [pts.reduce((s,p)=>s+p[0],0)/pts.length, pts.reduce((s,p)=>s+p[1],0)/pts.length];
+}
+function meters(a,b){
+  const R=6371000, r=Math.PI/180, dLa=(b[0]-a[0])*r, dLo=(b[1]-a[1])*r;
+  const h=Math.sin(dLa/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLo/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+}
+
+async function loadData(){
+  let done = 0; const keys = Object.keys(TYPES);
+  // Parkhäuser separat laden (mit Live-Daten zu freien Plätzen); ein Fehler hier stoppt die App nicht
+  fetch(PH_URL).then(r => r.json()).then(j => {
+    garages = (j.features || []).map(f => { const p = f.properties || {}, c = f.geometry.coordinates;
+      return {ll:[c[1], c[0]], name:p.Punktname || 'Parkhaus', adr:[p.Strasse, p.Hausnummer].filter(Boolean).join(' '),
+        total:+p.Divattr2 || null, free:p.Divattr3 != null && p.Divattr3 !== '' ? +p.Divattr3 : null,
+        stand:String(p.Beschrieb || '').split(': ').pop(), hours:p.Divattr4 || ''}; });
+    render(false);
+  }).catch(() => {});
+  try{
+    await Promise.all(keys.map(async k => {
+      const j = await fetch(WFS + TYPES[k].layer).then(r => { if(!r.ok) throw Error(r.status); return r.json(); });
+      for(const f of j.features || []){
+        const p = f.properties || {};
+        spots.push({t:k, ll:centroid(f.geometry), n:+p.ANZAHL_PARKFELDER || 1,
+          id:p.PARKPLATZ_NAME || p.PUNKTNAME || '', adr:p.PUNKTNAME || ''});
+      }
+      $('#st').textContent = `Parkplatzdaten werden geladen … (${++done} von ${keys.length})`;
+    }));
+    const total = spots.reduce((s,x)=>s+x.n,0);
+    $('#st').textContent = `${total.toLocaleString('de-CH')} öffentliche Parkfelder der Stadt Bern geladen.`;
+    $('#go').disabled = false;
+  }catch(e){
+    $('#st').textContent = 'Die Parkplatzdaten der Stadt Bern konnten nicht geladen werden. Bitte Internetverbindung prüfen und neu laden.';
+  }
+}
+
+async function search(text){
+  $('#hits').innerHTML = ''; $('#st').textContent = 'Adresse wird gesucht …';
+  const q = /\bbern\b/i.test(text) ? text : text + ' Bern';
+  const u = 'https://api3.geo.admin.ch/rest/services/ech/SearchServer?' + new URLSearchParams({searchText:q, type:'locations', origins:'address', limit:'20'});
+  try{
+    const j = await fetch(u).then(r => r.json());
+    const hits = (j.results||[]).filter(r => /351 bern ch be\s*$/i.test(r.attrs?.detail||'') && isFinite(r.attrs.lat));
+    if(!hits.length){ $('#st').textContent = 'Keine Adresse in der Stadt Bern gefunden. Bitte Strasse und Hausnummer prüfen.'; return; }
+    if(hits.length === 1) return choose(hits[0]);
+    $('#st').textContent = 'Bitte die richtige Adresse wählen:';
+    $('#hits').innerHTML = hits.slice(0,6).map((h,i)=>`<button data-i="${i}">${esc(h.attrs.label.replace(/<[^>]+>/g,' '))}</button>`).join('');
+    $('#hits').onclick = e => { const b = e.target.closest('button'); if(b) choose(hits[+b.dataset.i]); };
+  }catch(e){ $('#st').textContent = 'Adresssuche nicht erreichbar. Bitte später nochmals versuchen.'; }
+}
+
+function choose(h){
+  $('#hits').innerHTML = '';
+  ziel = {ll:[h.attrs.lat, h.attrs.lon], label:h.attrs.label.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()};
+  $('#st').textContent = 'Einsatzort: ' + ziel.label;
+  $('#res').hidden = false; sel = null;
+  if(!map){
+    map = L.map('map', {zoomControl:true});
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'}).addTo(map);
+    layer = L.layerGroup().addTo(map);
+  }
+  render(true);
+  loadZone(ziel.ll);
+  $('#res').scrollIntoView({behavior:'smooth'});
+}
+
+function render(fit){
+  if(!ziel) return;
+  const near = spots.map(s => ({...s, d:meters(ziel.ll, s.ll)})).filter(s => s.d <= radius).sort((a,b)=>a.d-b.d);
+  // Chips mit Anzahl Plätze pro Parkart
+  $('#chips').innerHTML = Object.entries(TYPES).map(([k,t]) => {
+    const n = near.filter(s=>s.t===k).reduce((a,s)=>a+s.n,0);
+    return `<button class="chip${active.has(k)?' on':''}" data-k="${k}"><span class="dot" style="background:${t.color}"></span>${t.name} · ${n}</button>`;
+  }).join('') + (garages.length ? `<button class="chip${showG?' on':''}" data-k="P"><span class="dot" style="background:${PH.color};border-radius:3px"></span>Parkhäuser (nächste 3)</button>` : '');
+  const gs = garages.map(g => ({...g, d:meters(ziel.ll, g.ll)})).sort((a,b)=>a.d-b.d).slice(0,3);
+  const shown = near.filter(s => active.has(s.t));
+  $('#cOld').textContent = near.filter(s=>s.t==='K').reduce((a,s)=>a+s.n,0);
+  $('#cNew').textContent = shown.reduce((a,s)=>a+s.n,0);
+  $('#resT').textContent = `Parkplätze im Umkreis von ${radius} m`;
+  $('#now').textContent = nowText();
+
+  layer.clearLayers(); if(routeLine){ map.removeLayer(routeLine); routeLine = null; }
+  L.circle(ziel.ll, {radius, color:'#1f2f4d', weight:1, fillOpacity:.04}).addTo(layer);
+  L.marker(ziel.ll).addTo(layer).bindPopup('Einsatzort<br>' + esc(ziel.label));
+  shown.forEach((s,i) => {
+    L.circleMarker(s.ll, {radius:7, color:'#fff', weight:2, fillColor:TYPES[s.t].color, fillOpacity:1})
+      .addTo(layer).on('click', () => pick(i, shown));
+  });
+  if(showG) gs.forEach((g,i) => {
+    L.marker(g.ll, {icon:L.divIcon({className:'', html:'<div style="background:#111827;color:#fff;font:700 13px/26px sans-serif;width:26px;height:26px;border-radius:6px;text-align:center;border:2px solid #fff;box-shadow:0 1px 4px #0005">P</div>', iconSize:[26,26], iconAnchor:[13,13]})})
+      .addTo(layer).on('click', () => pickG(i, gs));
+  });
+  if(fit) map.setView(ziel.ll, radius > 500 ? 15 : 16);
+
+  const top = shown.slice(0, 12);
+  $('#list').innerHTML = top.length ? top.map((s,i) => `
+    <div class="item" data-i="${i}">
+      <span class="dot" style="background:${TYPES[s.t].color}"></span>
+      <div><h3>${esc(TYPES[s.t].name)}${s.adr ? ' · ' + esc(s.adr) : ''}</h3>
+        <p>${s.n} ${s.n === 1 ? 'Feld' : 'Felder'}</p>
+        <div class="rule">${(r => esc(r.base) + (r.extra ? `<span class="pk">${esc(r.extra)}</span>` : ''))(ruleFor(s.t))}</div>
+        <div class="more"></div></div>
+      <div class="dist"><b>${Math.round(s.d)} m</b>Luftlinie<div class="walk"></div></div>
+    </div>`).join('') + (shown.length > 12 ? `<p class="status">… und ${shown.length - 12} weitere auf der Karte.</p>` : '')
+    : '<p class="status">Keine Parkplätze der gewählten Arten in diesem Umkreis. Wähle einen grösseren Umkreis oder weitere Parkarten.</p>';
+  $('#list').onclick = e => { const it = e.target.closest('.item'); if(it && !e.target.closest('a')) pick(+it.dataset.i, shown); };
+  // Parkhäuser: als Ausweichmöglichkeit, mit Begründung und Live-Belegung
+  $('#garages').innerHTML = showG && gs.length ? `
+    <h3 class="gt">Ausweichmöglichkeit: Parkhäuser</h3>
+    <div class="why"><b>Warum zeigen wir Parkhäuser nur als Ergänzung?</b>
+      Handwerker brauchen einen Platz nahe beim Einsatzort, weil sie Werkzeug und Material tragen. Parkhäuser sind oft weiter weg und teurer. Viele Einfahrten sind nur um die 2 m hoch, darum passt ein Lieferwagen oft nicht hinein. Parkhäuser helfen, wenn an der Strasse nichts frei ist oder wenn man mit dem Auto kommt.</div>
+    ${gs.map((g,i) => { const pct = g.total && g.free != null ? Math.round(100*g.free/g.total) : null; return `
+    <div class="item" data-g="${i}">
+      <span class="dot" style="background:${PH.color};border-radius:3px"></span>
+      <div><h3>${esc(g.name)}${g.adr ? ' · ' + esc(g.adr) : ''}</h3>
+        ${g.free != null ? `<span class="free">${g.free} von ${g.total || '?'} Plätzen frei (live, Stand ${esc(g.stand)})</span>${pct != null ? `<div class="pbar"><i style="width:${pct}%"></i></div>` : ''}` : ''}
+        <p>${esc(g.hours ? 'Offen ' + g.hours : '')}</p>
+        <div class="rule">${esc(PH.rule)}</div>
+        <div class="more"></div></div>
+      <div class="dist"><b>${g.d >= 1000 ? (g.d/1000).toFixed(1).replace('.', ',') + ' km' : Math.round(g.d) + ' m'}</b>Luftlinie<div class="walk"></div></div>
+    </div>`; }).join('')}` : '';
+  $('#garages').onclick = e => { const it = e.target.closest('.item'); if(it && !e.target.closest('a')) pickG(+it.dataset.g, gs); };
+  if(top.length) pick(0, shown, true);
+}
+
+function pickG(i, gs){
+  const g = gs[i]; if(!g) return;
+  document.querySelectorAll('.item').forEach(el => el.classList.toggle('sel', el.dataset.g === String(i)));
+  map.panTo(g.ll);
+  route(g.ll, document.querySelector(`.item[data-g="${i}"]`));
+}
+
+async function pick(i, shown, quiet){
+  const s = shown[i]; if(!s) return;
+  document.querySelectorAll('.item').forEach(el => el.classList.toggle('sel', el.dataset.i === String(i)));
+  if(!quiet) map.panTo(s.ll);
+  route(s.ll, document.querySelector(`.item[data-i="${i}"]`));
+}
+
+async function route(ll, it){
+  const s = {ll};
+  const nav = `https://www.google.com/maps/dir/?api=1&destination=${s.ll[0]},${s.ll[1]}&travelmode=driving`;
+  if(it) it.querySelector('.more').innerHTML = `<a class="nav" href="${nav}" target="_blank" rel="noopener">Hinfahren (Google Maps)</a>`;
+  const w = it && it.querySelector('.walk'); if(w) w.textContent = 'Fussweg …';
+  const key = sel = s.ll.join();
+  try{
+    const u = `https://routing.openstreetmap.de/routed-foot/route/v1/foot/${s.ll[1]},${s.ll[0]};${ziel.ll[1]},${ziel.ll[0]}?overview=full&geometries=geojson`;
+    const j = await fetch(u).then(r => r.json());
+    if(sel !== key) return;
+    const r = j.routes && j.routes[0]; if(!r) throw Error('keine Route');
+    if(routeLine) map.removeLayer(routeLine);
+    routeLine = L.polyline(r.geometry.coordinates.map(c=>[c[1],c[0]]), {color:'#1d7a46', weight:5, dashArray:'2 8', lineCap:'round'}).addTo(map);
+    const min = Math.max(1, Math.round(r.distance / 80)); // ca. 4.8 km/h
+    if(w) w.textContent = `${Math.round(r.distance)} m zu Fuss · ca. ${min} Min.`;
+  }catch(e){ if(w && sel === key) w.textContent = 'Fussweg nicht verfügbar'; }
+}
+
+$('#f').addEventListener('submit', e => { e.preventDefault(); const t = $('#q').value.trim(); if(t) search(t); });
+$('#chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if(!b) return;
+  const k = b.dataset.k; if(k === 'P') showG = !showG; else active.has(k) ? active.delete(k) : active.add(k); render(false); });
+document.querySelector('.pkrow').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return;
+  pk = b.dataset.pk; document.querySelectorAll('.pkrow button').forEach(x => x.classList.toggle('on', x === b)); render(false); });
+document.querySelector('.radius').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return;
+  radius = +b.dataset.r; document.querySelectorAll('.radius button').forEach(x => x.classList.toggle('on', x === b)); render(true); });
+loadData();
+}
+</script>
+</body>
+</html>
